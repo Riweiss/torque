@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Torque & motor power calculator</title>
+  <style>
+    body {
+      font-family: 'Lato', sans-serif;
+      margin: 18px;
+      color: #111;
+      background-color: #f9f9f9;
+    }
+    .container {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      justify-content: center;
+    }
+    .card {
+      flex: 1 1 360px;
+      background: white;
+      padding: 16px;
+      border-radius: 8px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.06);
+    }
+    h1 {
+      font-size: 1.2rem;
+      margin: 0 0 12px;
+    }
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: 600;
+    }
+    input[type="number"] {
+      width: 140px;
+      padding: 6px;
+      margin-top: 6px;
+    }
+    .small {
+      font-size: 0.9rem;
+      color: #555;
+    }
+    button {
+      margin-top: 14px;
+      padding: 10px 14px;
+      border-radius: 50px;
+      cursor: pointer;
+      font-weight: 600;
+      font-family: 'Lato', sans-serif;
+    }
+    #calc, #calcPower {
+      background-color: #ff7a05;
+      color: white;
+      border: none;
+    }
+    #reset {
+      background-color: white;
+      color: #ff7a05;
+      border: 1px solid #ff7a05;
+    }
+    .result {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 6px;
+      background: #D1ECCC;
+    }
+    #ausfuehrung {
+      margin-top: 8px;
+      font-style: italic;
+      color: #007BFF;
+    }
+    @media(max-width: 768px) {
+      .container {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Torque calculator -->
+    <main class="card">
+      <h1>Torque calculator</h1>
+
+      <label>Dynamic lifting force F<sub>dyn</sub></label>
+      <input id="fdyn" type="number" step="any" value="0"> <span class="small">(kN)</span>
+
+      <label>Overall gearbox efficiency η<sub>H</sub></label>
+      <input id="eff" type="number" step="any" value="0"> <span class="small">(factor)</span>
+
+      <label>Lead pitch P<sub>h</sub></label>
+      <input id="ph" type="number" step="any" value="0"> <span class="small">(mm)</span>
+
+      <label>Gear ratio i</label>
+      <input id="ratio" type="number" step="any" value="0">
+
+      <label>No-load torque M<sub>L</sub></label>
+      <input id="ml" type="number" step="any" value="0"> <span class="small">(Nm)</span>
+
+      <div>
+        <button id="calc">Calculate</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+
+      <div id="output" class="result" aria-live="polite" style="display:none;">
+        <strong>Gearbox torque M:</strong> <span id="M"></span>
+      </div>
+    </main>
+
+    <!-- Power calculator -->
+    <main class="card">
+      <h1>Power</h1>
+
+      <label>Motor speed</label>
+      <input id="rpm" type="number" step="any" value="0" oninput="updateAusfuehrung()"> <span class="small">(rpm)</span>
+      <div id="ausfuehrung"></div>
+
+      <div>
+        <button id="calcPower">Calculate</button>
+      </div>
+
+      <div id="outputPower" class="result" aria-live="polite" style="display:none;">
+        <strong>Motor power:</strong> <span id="P"></span>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    let lastTorque = 0;
+
+    function calc(){
+      const fdyn = parseFloat(document.getElementById('fdyn').value) || 0;
+      const eff  = parseFloat(document.getElementById('eff').value) || 1;
+      const ph   = parseFloat(document.getElementById('ph').value) || 0;
+      const ratio= parseFloat(document.getElementById('ratio').value) || 1;
+      const ml   = parseFloat(document.getElementById('ml').value) || 0;
+
+      const M = (fdyn / (2 * Math.PI * eff)) * (ph / ratio) + ml;
+      lastTorque = M;
+
+      document.getElementById('output').style.display = 'block';
+      document.getElementById('M').textContent = Number(M).toLocaleString(undefined, {maximumFractionDigits:4}) + ' Nm';
+    }
+
+    function calcPower(){
+      const rpm = parseFloat(document.getElementById('rpm').value) || 0;
+      const P = (lastTorque * rpm) / 9550;
+
+      document.getElementById('outputPower').style.display = 'block';
+      document.getElementById('P').textContent = Number(P).toLocaleString(undefined, {maximumFractionDigits:4}) + ' kW';
+    }
+
+    function updateAusfuehrung() {
+      const rpm = parseFloat(document.getElementById('rpm').value) || 0;
+      const ausfuehrung = document.getElementById('ausfuehrung');
+
+      if (rpm < 1500) {
+        ausfuehrung.textContent = 'Grease version';
+      } else {
+        ausfuehrung.textContent = 'Oil version';
+      }
+    }
+
+    document.getElementById('calc').addEventListener('click', function(e){
+      e.preventDefault();
+      calc();
+    });
+
+    document.getElementById('calcPower').addEventListener('click', function(e){
+      e.preventDefault();
+      calcPower();
+    });
+
+    document.getElementById('reset').addEventListener('click', function(){
+      document.getElementById('fdyn').value = 0;
+      document.getElementById('eff').value = 0;
+      document.getElementById('ph').value = 0;
+      document.getElementById('ratio').value = 0;
+      document.getElementById('ml').value = 0;
+      document.getElementById('rpm').value = 0;
+      document.getElementById('output').style.display = 'none';
+      document.getElementById('outputPower').style.display = 'none';
+      document.getElementById('M').textContent = '';
+      document.getElementById('P').textContent = '';
+      document.getElementById('ausfuehrung').textContent = '';
+      lastTorque = 0;
+    });
+  </script>
+</body>
+</html>
